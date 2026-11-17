@@ -78,7 +78,7 @@ test('pages reference only static assets and include the shared responsive navig
   }
 })
 
-test('supplied photos appear only in their approved sections and 2 BHK stays empty', () => {
+test('supplied photos appear in their approved sections and the 2 BHK gallery displays owner images', () => {
   const stylesheet = readFileSync(path.join(root, 'css/style.css'), 'utf8')
   assert.match(stylesheet, /\.stay-photo-gallery__item img\s*\{[\s\S]*?height:\s*auto;/)
   assert.match(stylesheet, /\.boating-section__image\s*\{[\s\S]*?aspect-ratio:\s*16\s*\/\s*9;/)
@@ -90,9 +90,27 @@ test('supplied photos appear only in their approved sections and 2 BHK stays emp
   const oneBhkImages = [...oneBhk.matchAll(/<img\b[^>]*src="([^"]+)"[^>]*alt="([^"]+)"/g)]
   assert.equal(oneBhkImages.length, 6)
   assert.ok(oneBhkImages.every(([, src, alt]) => src.includes('/one-bhk/') && alt.length > 0))
-  assert.doesNotMatch(twoBhk, /<img\b|assets\/images\/(?:one-bhk|honnavar|boating)\//i)
-  assert.match(twoBhk, /2 BHK imagery is intentionally empty/i)
+
+  const twoBhkImages = [...twoBhk.matchAll(/<img\b[^>]*src="([^"]+)"[^>]*alt="([^"]+)"/g)]
+  assert.equal(twoBhkImages.length, 9)
+  assert.ok(twoBhkImages.every(([, src, alt]) => src.includes('/two-bhk/') && alt.length > 0))
+  assert.doesNotMatch(twoBhk, /2 BHK imagery is intentionally empty|Owner-approved photography pending/i)
+  assert.equal(
+    twoBhkImages[0][1],
+    '../assets/images/two-bhk/WhatsApp Image 2026-11-12 at 13.00.02 (1).jpeg',
+  )
+  assert.match(twoBhk, /src="\.\.\/assets\/images\/two-bhk\/WhatsApp Image 2026-11-12 at 13\.00\.02 \(1\)\.jpeg" alt="[^"]+" fetchpriority="high"/)
+  assert.equal([...twoBhk.matchAll(/<img\b[^>]*loading="lazy"/g)].length, 8)
+  assert.ok(twoBhk.indexOf('service-hero__copy') < twoBhk.indexOf('two-bhk-cover'))
+  assert.ok(twoBhk.indexOf('two-bhk-cover') < twoBhk.indexOf('two-bhk-gallery__grid'))
+  assert.match(homepage, /accommodation-grid accommodation-grid--equal-cards/)
   assert.match(homepage, /assets\/images\/one-bhk\/bedroom-bed-angle\.jpg/)
+  assert.match(homepage, /src="assets\/images\/two-bhk\/WhatsApp Image 2026-11-12 at 13\.00\.02 \(1\)\.jpeg" alt="[^"]+" loading="lazy"/)
+  assert.doesNotMatch(homepage, /Owner-approved photography pending/i)
+  assert.match(stylesheet, /\.accommodation-grid--equal-cards \.accommodation-card__image\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9;[^}]*object-fit:\s*cover;/)
+  assert.match(stylesheet, /\.two-bhk-gallery__item img\s*\{[^}]*object-fit:\s*cover;/)
+  assert.match(stylesheet, /@media \(max-width: 900px\)\s*\{\s*\.two-bhk-gallery__grid/)
+  assert.match(stylesheet, /@media \(max-width: 600px\)\s*\{\s*\.two-bhk-presentation/)
   assert.match(homepage, /assets\/images\/honnavar\/eco-beach-sign\.webp/)
   assert.match(homepage, /assets\/images\/honnavar\/woodland-boardwalk\.webp/)
   assert.match(homepage, /assets\/images\/honnavar\/beach-promenade\.webp/)
@@ -104,7 +122,7 @@ test('supplied photos appear only in their approved sections and 2 BHK stays emp
   assert.match(attribution, /Sourabh\.biswas003/)
   assert.match(attribution, /Wikimedia Commons/)
 
-  for (const html of [homepage, oneBhk, boating]) {
+  for (const html of [homepage, oneBhk, twoBhk, boating]) {
     for (const [, alt] of html.matchAll(/<img\b[^>]*alt="([^"]*)"/g)) {
       assert.ok(alt.trim(), 'Every informative image requires alt text')
     }
